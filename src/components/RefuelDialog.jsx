@@ -14,7 +14,6 @@ import {
   formatCurrency,
   formatNumber,
   sanitizeDecimalInput,
-  sanitizeIntegerInput,
   todayISO,
 } from '../lib/format.js';
 
@@ -108,19 +107,19 @@ export default function RefuelDialog({
         <FormField
           label="Odometer"
           htmlFor="log-odometer"
-          hint={`${system.distanceUnit} · digits only`}
+          hint={`${system.distanceUnit} · decimals allowed`}
           error={touched.odometer ? errors.odometer : null}
         >
           <input
             id="log-odometer"
             type="text"
-            inputMode="numeric"
+            inputMode="decimal"
             autoComplete="off"
             autoFocus
             placeholder={`> ${formatNumber(lastOdoDisplay, 1)}`}
             className={inputClasses(Boolean(touched.odometer && errors.odometer))}
             value={odometer}
-            onChange={(event) => setOdometer(sanitizeIntegerInput(event.target.value))}
+            onChange={(event) => setOdometer(sanitizeDecimalInput(event.target.value, 1))}
             onBlur={() => setTouched((prev) => ({ ...prev, odometer: true }))}
             aria-describedby="odometer-hint"
           />

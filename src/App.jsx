@@ -123,7 +123,13 @@ export default function App() {
         log.id === id ? { ...log, deleted: true, updatedAt: timestamp } : log,
       ),
     }));
+    setDialog(null);
     notify('Refuel removed');
+  };
+
+  const requestDeleteLog = (id) => {
+    const log = data.logs.find((item) => item.id === id && !item.deleted);
+    if (log) setDialog({ type: 'delete-log', log });
   };
 
   const deleteVehicle = (vehicle) => {
@@ -338,7 +344,7 @@ export default function App() {
                   logs={activeLogs}
                   stats={activeStats}
                   settings={settings}
-                  onDelete={deleteLog}
+                  onDelete={requestDeleteLog}
                 />
               </div>
             </div>
@@ -375,6 +381,31 @@ export default function App() {
           onCancel={() => setDialog(null)}
           onSubmit={addLog}
         />
+      ) : null}
+
+      {dialog?.type === 'delete-log' ? (
+        <Modal
+          title={`Delete refuel on ${formatDate(dialog.log.date)}?`}
+          description="This removes the refuel entry from your history on every device."
+          onClose={() => setDialog(null)}
+        >
+          <div className="flex items-start gap-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 ring-1 ring-rose-100">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>This action cannot be undone.</p>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={buttonSecondary} onClick={() => setDialog(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={buttonDanger}
+              onClick={() => deleteLog(dialog.log.id)}
+            >
+              Delete refuel
+            </button>
+          </div>
+        </Modal>
       ) : null}
 
       {dialog?.type === 'delete-vehicle' ? (

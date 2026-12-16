@@ -30,6 +30,9 @@ export function useFuelTracker() {
   // True once the initial session check finished, so a cached dataset from a
   // previous account can never be pushed into the newly resolved account.
   const hydratedRef = useRef(false);
+  // Latest data object applied from the server, so the persistence effect can
+  // tell a remote update apart from a local edit and avoid re-pushing it.
+  const remoteDataRef = useRef(null);
 
   useEffect(() => {
     dataRef.current = data;
@@ -41,6 +44,7 @@ export function useFuelTracker() {
   const applyRemote = useCallback((remote) => {
     const merged = mergeData(dataRef.current, remote);
     dataRef.current = merged;
+    remoteDataRef.current = merged;
     setData(merged);
     return merged;
   }, []);
@@ -89,6 +93,9 @@ export function useFuelTracker() {
   // Persist every local change immediately, then push it when signed in.
   useEffect(() => {
     saveData(data);
+    // Data just applied from the server is not a local edit; re-pushing it would
+    // create an endless sync loop (remote merge -> push -> remote merge -> ...).
+    if (data === remoteDataRef.current) return;
     if (!hydratedRef.current || !userRef.current) return;
     saveOwner(userRef.current.id);
     dirtyRef.current = true;
@@ -146,9 +153,7 @@ export function useFuelTracker() {
 
         const remote = await fetchRemoteState();
         if (cancelled) return;
-        const merged = mergeData(dataRef.current, remote);
-        dataRef.current = merged;
-        setData(merged);
+        const merged = applyRemote(remote);
         saveData(merged);
         saveOwner(sessionUser.id);
         setSyncStatus('synced');
@@ -164,7 +169,7 @@ export function useFuelTracker() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyRemote]);
 
   // Poll for changes from other devices.
   useEffect(() => {

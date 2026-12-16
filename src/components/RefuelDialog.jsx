@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Fuel } from 'lucide-react';
+import { Fuel, ScanLine } from 'lucide-react';
 import FormField from './FormField.jsx';
 import Modal from './Modal.jsx';
+import OdometerScanner from './OdometerScanner.jsx';
 import { buttonPrimary, buttonSecondary, inputClasses } from './ui.js';
 import {
   fromDisplayDistance,
@@ -30,6 +31,7 @@ export default function RefuelDialog({
   const [volume, setVolume] = useState('');
   const [cost, setCost] = useState('');
   const [isFullTank, setIsFullTank] = useState(true);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [touched, setTouched] = useState({ date: false, odometer: false, volume: false, cost: false });
 
   const lastOdoDisplay = toDisplayDistance(lastOdoKm, system.id);
@@ -85,6 +87,29 @@ export default function RefuelDialog({
     });
   };
 
+  const handleScanned = (value) => {
+    setOdometer(sanitizeDecimalInput(value, 1));
+    setTouched((prev) => ({ ...prev, odometer: true }));
+    setScannerOpen(false);
+  };
+
+  if (scannerOpen) {
+    return (
+      <Modal
+        title="Scan odometer"
+        description="Point the camera at the odometer display."
+        onClose={() => setScannerOpen(false)}
+      >
+        <OdometerScanner
+          lastOdoDisplay={lastOdoDisplay}
+          unit={system.distanceUnit}
+          onCancel={() => setScannerOpen(false)}
+          onDetected={handleScanned}
+        />
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       title="Log refuel"
@@ -110,19 +135,30 @@ export default function RefuelDialog({
           hint={`${system.distanceUnit} · decimals allowed`}
           error={touched.odometer ? errors.odometer : null}
         >
-          <input
-            id="log-odometer"
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            autoFocus
-            placeholder={`> ${formatNumber(lastOdoDisplay, 1)}`}
-            className={inputClasses(Boolean(touched.odometer && errors.odometer))}
-            value={odometer}
-            onChange={(event) => setOdometer(sanitizeDecimalInput(event.target.value, 1))}
-            onBlur={() => setTouched((prev) => ({ ...prev, odometer: true }))}
-            aria-describedby="odometer-hint"
-          />
+          <div className="flex gap-2">
+            <input
+              id="log-odometer"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              autoFocus
+              placeholder={`> ${formatNumber(lastOdoDisplay, 1)}`}
+              className={`${inputClasses(Boolean(touched.odometer && errors.odometer))} min-w-0 flex-1`}
+              value={odometer}
+              onChange={(event) => setOdometer(sanitizeDecimalInput(event.target.value, 1))}
+              onBlur={() => setTouched((prev) => ({ ...prev, odometer: true }))}
+              aria-describedby="odometer-hint"
+            />
+            <button
+              type="button"
+              className={buttonSecondary}
+              onClick={() => setScannerOpen(true)}
+              aria-label="Scan odometer from a photo"
+            >
+              <ScanLine className="h-4 w-4" aria-hidden="true" />
+              Scan
+            </button>
+          </div>
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">

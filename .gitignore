@@ -15,6 +15,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Generated from node_modules by scripts/copy-tesseract-assets.mjs
+public/tesseract
+
 # Cloudflare
 .wrangler
 .dev.vars
